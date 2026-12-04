@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مراجعة مبيعات الفروع مقابل المستهدف | Branch Sales vs Target</title>
+<link rel="stylesheet" href="kit.css"></head><body>
+<header class="top"><div class="wrap">
+<div class="bar"><span style="font-size:12px;letter-spacing:1.5px;opacity:.8">PROJECT 10 · PYTHON · 1,115 BRANCHES</span>
+<span><button class="pill" id="lang">English</button> <a class="pill" href="https://github.com/moamen-altanahy/branch-sales-vs-target">GitHub</a></span></div>
+<h1 data-ar="أي فرع حقق المستهدف؟ مراجعة شهرية لـ 1,115 فرع" data-en="Which branch hit target? Monthly review of 1,115 stores"></h1>
+<p id="sub"></p></div></header>
+<nav class="tabs"><div class="wrap">
+<button data-tab="rv" data-ar="المراجعة" data-en="Review"></button>
+<button data-tab="st" data-ar="الفروع" data-en="Branches"></button>
+<button data-tab="tr" data-ar="الاتجاه" data-en="Trend"></button>
+<button data-tab="pm" data-ar="العروض" data-en="Promotions"></button></div></nav>
+<main>
+<div class="card"><div class="note" id="rule"></div><div class="filters" id="f-main" style="margin-top:8px"></div>
+<div id="f-g"></div></div>
+<section class="sec" id="rv"><div class="grid kpis" id="k-rv"></div>
+<div class="grid two"><div class="card"><h3 data-ar="توزيع الفروع حسب نسبة التحقيق" data-en="Branches by attainment"></h3><div id="c-dist"></div></div>
+<div class="card"><h3 data-ar="التحقيق حسب نوع الفرع" data-en="Attainment by store type"></h3><div id="c-type"></div></div></div>
+<div class="grid two"><div class="card"><h3 data-ar="أضعف 10 فروع (اضغط للتعديل)" data-en="Bottom 10 branches (tap to edit target)"></h3><div id="c-bot"></div></div>
+<div class="card"><h3 data-ar="أقوى 10 فروع" data-en="Top 10 branches"></h3><div id="c-top"></div></div></div></section>
+<section class="sec" id="st"><div class="card"><div class="note" data-ar="اضغط على فرع لتعديل مستهدفه يدويا. التعديل بيتحفظ على جهازك لنفس الشهر." data-en="Tap a branch to override its target. Overrides are saved on this device for the selected month."></div><div id="ed"></div><div class="filters" id="f-st"></div><div id="t-st"></div></div></section>
+<section class="sec" id="tr"><div class="card"><h3 data-ar="إجمالي المبيعات الفعلية مقابل المستهدف" data-en="Total actual vs target"></h3><div id="c-tr"></div></div>
+<div class="card"><h3 data-ar="نسبة التحقيق الشهرية" data-en="Monthly attainment"></h3><div id="c-tr2"></div></div></section>
+<section class="sec" id="pm"><div class="card"><h3 data-ar="متوسط مبيعات يوم العمل: بعرض وبدون" data-en="Average sales per open day: promo vs no promo"></h3><div id="c-pm"></div></div>
+<div class="card" id="n-pm"></div></section>
+</main>
+<footer id="foot"></footer>
+<script src="kit.js"></script><script src="app.js"></script></body></html>
