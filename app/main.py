@@ -4,9 +4,12 @@ import io
 import json
 import os
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 
+from pydantic import BaseModel
+
+from . import targets
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cube.json")
@@ -18,7 +21,7 @@ STORES = C["stores"]
 app = FastAPI(title="Branch vs Target", docs_url="/docs", redoc_url=None)
 
 
-def compute(month, growth):
+def compute(month, growth, overrides=None):
     if month not in MONTHS:
         month = MONTHS[-2]
     idx = MONTHS.index(month)
@@ -27,7 +30,8 @@ def compute(month, growth):
     rows = []
     for st in STORES:
         actual = st["s"][idx]
-        target = st["s"][idx - 12] * (1 + g) if has_base else None
+        custom = overrides.get(st["id"]) if overrides else None
+        target = custom if custom is not None else (st["s"][idx - 12] * (1 + g) if has_base else None)
         if not has_base or not target:
             status = "no_baseline"
             att = None
@@ -41,7 +45,7 @@ def compute(month, growth):
                      "target": round(target, 2) if target is not None else None,
                      "variance": round(actual - target, 2) if target is not None else None,
                      "attainment": round(att, 4) if att is not None else None,
-                     "status": status})
+                     "status": status, "custom": custom is not None})
     with_base = [r for r in rows if r["target"]]
     actual_t = sum(r["actual"] for r in with_base)
     target_t = sum(r["target"] for r in with_base)
@@ -80,10 +84,58 @@ def months():
     return {"months": MONTHS[12:]}
 
 
+def _overrides(month):
+    if not targets.enabled():
+        return {}
+    try:
+        return targets.for_month(month)
+    except Exception:
+        return {}
+
+
 @app.get("/api/review")
 def review(month: str = Query(default="2015-06"), growth: float = Query(default=5.0)):
-    kpi, branches = compute(month, growth)
+    m = month if month in MONTHS else MONTHS[-2]
+    kpi, branches = compute(m, growth, _overrides(m))
     return {"kpi": kpi, "branches": branches}
+
+
+STORE_IDS = set(st["id"] for st in STORES)
+TARGET_MONTHS = MONTHS[12:]
+PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m for m in TARGET_MONTHS))
+
+
+class TargetIn(BaseModel):
+    store_id: int
+    month: str
+    target: float
+
+
+@app.get("/api/targets")
+def get_targets(month: str = Query(default="")):
+    if not targets.enabled():
+        raise HTTPException(503, "database not configured")
+    if month:
+        if month not in MONTHS:
+            raise HTTPException(400, "unknown month")
+        return {"targets": [{"store_id": k, "month": month, "target": v} for k, v in sorted(_overrides(month).items())]}
+    return {"targets": targets.list_targets()}
+
+
+@app.post("/api/targets", status_code=201)
+def post_target(t: TargetIn):
+    if not targets.enabled():
+        raise HTTPException(503, "database not configured")
+    if t.store_id not in STORE_IDS:
+        raise HTTPException(400, "unknown branch")
+    if t.month not in TARGET_MONTHS:
+        raise HTTPException(400, "unknown month")
+    if not (t.target > 0) or t.target > 50000000:
+        raise HTTPException(400, "target out of range")
+    row = targets.set_target(t.store_id, t.month, round(t.target, 2))
+    if row is None:
+        raise HTTPException(429, "target limit reached")
+    return row
 
 
 @app.get("/api/branches.csv")
