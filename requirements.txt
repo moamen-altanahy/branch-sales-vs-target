@@ -1,1 +1,2 @@
-pandas
+fastapi
+a2wsgi
