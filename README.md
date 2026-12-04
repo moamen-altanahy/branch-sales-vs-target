@@ -16,7 +16,7 @@ Example, June 2015 at 5% growth: actual EUR 207.4M against a rule target of EUR 
 
 ## Run it
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-pipeline.txt
 # train.csv: Kaggle "Rossmann Store Sales" (needs a Kaggle login), or the public mirror:
 curl -L -o train.csv https://huggingface.co/datasets/AiiN-aini/rossmann-store-sales/resolve/main/train.csv
 python pipeline.py                          # writes data/cube.json and docs/data/cube.json
@@ -34,3 +34,6 @@ Rossmann Store Sales, Kaggle competition data: https://www.kaggle.com/c/rossmann
 
 # بالعربي
 مراجعة شهرية لمبيعات 1,115 فرع حقيقي (Rossmann، ألمانيا). **الداتا فيها المبيعات الفعلية بس، مفيهاش مستهدفات.** المستهدف قاعدة تقدر تغيرها: مبيعات نفس الشهر السنة اللي فاتت × (1 + النمو)، وتقدر تعدل مستهدف أي فرع بإيدك. الأرقام الفعلية حقيقية 100%، والمستهدف افتراض مكتوب إنه افتراض.
+
+## Live API
+The live app (FastAPI on Vercel, `requirements.txt`) serves the numbers `pipeline.py` writes, with CSV downloads under `/api/*.csv` and docs at `/docs`.
