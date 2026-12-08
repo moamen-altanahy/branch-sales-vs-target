@@ -4,12 +4,13 @@ import io
 import json
 import os
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse, Response
 
 from pydantic import BaseModel
 
 from . import targets
+from . import hardening
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cube.json")
@@ -19,6 +20,19 @@ MONTHS = C["months"]
 STORES = C["stores"]
 
 app = FastAPI(title="Branch vs Target", docs_url="/docs", redoc_url=None)
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app)
+
+
+def pick_section(data, section):
+    """?section= returns one part of the summary instead of the whole payload."""
+    if not section:
+        return data
+    if section not in data:
+        from fastapi import HTTPException
+        raise HTTPException(400, "unknown section; available: " + ", ".join(sorted(data)))
+    return {section: data[section]}
 
 
 def compute(month, growth, overrides=None):
@@ -123,7 +137,10 @@ def get_targets(month: str = Query(default="")):
 
 
 @app.post("/api/targets", status_code=201)
-def post_target(t: TargetIn):
+def post_target(t: TargetIn, request: Request):
+    allowed, retry = _WRITE_LIMITER.allow(hardening.client_ip(request))
+    if not allowed:
+        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry)
     if not targets.enabled():
         raise HTTPException(503, "database not configured")
     if t.store_id not in STORE_IDS:
