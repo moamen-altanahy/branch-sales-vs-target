@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T10:56:07.901073+00:00",
-  "commit": "1300a595707ea562bc5df3677e0f562d0b782c24",
+  "generatedAt": "2026-12-18T11:06:52.802107+00:00",
+  "commit": "0020d17df52de87b269b22a82568064570161f01",
   "branch": "main",
-  "runId": "50280453096",
-  "runUrl": "https://github.com/moamen-altanahy/branch-sales-vs-target/actions/runs/50280453096",
+  "runId": "50282271442",
+  "runUrl": "https://github.com/moamen-altanahy/branch-sales-vs-target/actions/runs/50282271442",
   "tests": {
     "unit": 18,
     "integration": 0,
@@ -20,7 +20,7 @@
     "lines": 74.15730337078652
   },
   "load": {
-    "p95Ms": 24.9,
+    "p95Ms": 39.7,
     "requests": 200,
     "errors": 200
   },
