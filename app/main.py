@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from . import aggregates
 from . import targets
+from . import audit
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
@@ -194,6 +195,13 @@ class TargetIn(BaseModel):
     target: float
 
 
+@app.get("/api/audit")
+def get_audit(request: Request):
+    if not audit.is_admin(request):
+        raise HTTPException(401, "audit log is admin only (X-Admin-Key)")
+    return {"entries": audit.entries()}
+
+
 @app.get("/api/targets")
 def get_targets(month: str = Query(default="")):
     if not targets.enabled():
@@ -221,6 +229,7 @@ def post_target(t: TargetIn, request: Request):
     row = targets.set_target(t.store_id, t.month, round(t.target, 2))
     if row is None:
         raise HTTPException(429, "target limit reached")
+    audit.record(request, "update", "target", "{}-{}".format(t.store_id, t.month), {"target": round(t.target, 2)})
     return row
 
 
