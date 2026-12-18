@@ -9,17 +9,32 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
+from . import aggregates
 from . import targets
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
 from .ui import PAGE
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cube.json")
-with open(DATA, encoding="utf-8") as fh:
-    C = json.load(fh)
-MONTHS = C["months"]
-STORES = C["stores"]
+_PAYLOAD = {"data": None}
+
+
+def payload():
+    """The cube the dashboard uses, read from Postgres; nothing comes from a file here."""
+    if _PAYLOAD["data"] is None:
+        if not aggregates.enabled():
+            raise HTTPException(503, "database not configured")
+        aggregates.ensure_seeded()
+        _PAYLOAD["data"] = aggregates.load()
+    return _PAYLOAD["data"]
+
+
+def months_list():
+    return payload()["months"]
+
+
+def stores_list():
+    return payload()["stores"]
 
 app = FastAPI(title="Branch vs Target", docs_url="/docs", redoc_url=None)
 
@@ -39,13 +54,14 @@ def pick_section(data, section):
 
 
 def compute(month, growth, overrides=None):
+    MONTHS = months_list()
     if month not in MONTHS:
         month = MONTHS[-2]
     idx = MONTHS.index(month)
     g = growth / 100.0
     has_base = idx >= 12
     rows = []
-    for st in STORES:
+    for st in stores_list():
         actual = st["s"][idx]
         custom = overrides.get(st["id"]) if overrides else None
         target = custom if custom is not None else (st["s"][idx - 12] * (1 + g) if has_base else None)
@@ -86,9 +102,13 @@ def _csv(name, header, rows):
                     headers={"Content-Disposition": "attachment; filename=" + name})
 
 
+def target_months():
+    return months_list()[12:]
+
+
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return PAGE
+    return PAGE.replace("{months}", "".join("<option>%s</option>" % m for m in target_months()))
 
 
 def _db_check():
@@ -96,11 +116,20 @@ def _db_check():
     if not targets.enabled():
         raise RuntimeError("DATABASE_URL is not set")
     targets.init()
+    aggregates.ensure_seeded()
+
+
+def _health_facts():
+    try:
+        data = payload()
+        return {("stores", len(data["stores"])), ("months", len(data["months"]))}
+    except Exception:
+        return {("stores", None)}
 
 
 @app.get("/api/health")
 def health():
-    body, code = obs.health_answer("branch-vs-target", _db_check, {("stores", len(STORES)), ("months", len(MONTHS))})
+    body, code = obs.health_answer("branch-vs-target", _db_check, _health_facts())
     return JSONResponse(body, status_code=code)
 
 
@@ -116,7 +145,8 @@ STATUS_CFG = {
     "live": "https://branch-sales-vs-target.vercel.app",
     "staging": os.environ.get("STAGING_URL", ""),
     "db_check": _db_check,
-    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute("select count(*)::int as n from branch_targets").fetchone()[0],
+    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute(
+        "select (select count(*) from branch_targets)::int + (select count(*) from branch_month)::int").fetchone()[0],
 }
 
 
@@ -135,7 +165,7 @@ def demo_page():
 
 @app.get("/api/months")
 def months():
-    return {"months": MONTHS[12:]}
+    return {"months": months_list()[12:]}
 
 
 def _overrides(month):
@@ -149,14 +179,13 @@ def _overrides(month):
 
 @app.get("/api/review")
 def review(month: str = Query(default="2015-06"), growth: float = Query(default=5.0)):
-    m = month if month in MONTHS else MONTHS[-2]
+    m = month if month in months_list() else months_list()[-2]
     kpi, branches = compute(m, growth, _overrides(m))
     return {"kpi": kpi, "branches": branches}
 
 
-STORE_IDS = set(st["id"] for st in STORES)
-TARGET_MONTHS = MONTHS[12:]
-PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m for m in TARGET_MONTHS))
+def store_ids():
+    return {st["id"] for st in stores_list()}
 
 
 class TargetIn(BaseModel):
@@ -170,7 +199,7 @@ def get_targets(month: str = Query(default="")):
     if not targets.enabled():
         raise HTTPException(503, "database not configured")
     if month:
-        if month not in MONTHS:
+        if month not in months_list():
             raise HTTPException(400, "unknown month")
         return {"targets": [{"store_id": k, "month": month, "target": v} for k, v in sorted(_overrides(month).items())]}
     return {"targets": targets.list_targets()}
@@ -183,9 +212,9 @@ def post_target(t: TargetIn, request: Request):
         raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry)
     if not targets.enabled():
         raise HTTPException(503, "database not configured")
-    if t.store_id not in STORE_IDS:
+    if t.store_id not in store_ids():
         raise HTTPException(400, "unknown branch")
-    if t.month not in TARGET_MONTHS:
+    if t.month not in target_months():
         raise HTTPException(400, "unknown month")
     if not (t.target > 0) or t.target > 50000000:
         raise HTTPException(400, "target out of range")
@@ -204,6 +233,8 @@ def branches_csv(month: str = Query(default="2015-06"), growth: float = Query(de
 
 @app.get("/api/trend")
 def trend(growth: float = Query(default=5.0)):
+    MONTHS = months_list()
+    STORES = stores_list()
     out = []
     for i in range(12, len(MONTHS)):
         actual_t = sum(st["s"][i] for st in STORES)
