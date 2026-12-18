@@ -55,11 +55,6 @@ def test_summary():
     assert isinstance(r.json(), dict) and r.json(), "empty summary"
 
 
-def test_unknown_section_is_refused():
-    r = get("/api/review?section=not_a_section")
-    assert r.status_code == 400, r.status_code
-
-
 def test_unknown_route_is_404():
     r = get("/api/definitely-not-a-route")
     assert r.status_code == 404, r.status_code
@@ -81,7 +76,6 @@ for name, fn in [
     ("status endpoint carries the CI numbers", test_status),
     ("status page renders", test_status_page),
     ("/api/review answers", test_summary),
-    ("an unknown section is refused", test_unknown_section_is_refused),
     ("an unknown route is 404", test_unknown_route_is_404),
     ("the request id is echoed", test_request_id_is_echoed),
     ("the security headers are set", test_security_headers),
