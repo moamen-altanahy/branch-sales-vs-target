@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from . import targets
 from . import hardening
 from . import observability as obs
+from . import status_page as status_page_mod
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cube.json")
@@ -108,10 +109,28 @@ def ops_status():
     return obs.status_answer("branch-vs-target", _db_check)
 
 
+STATUS_CFG = {
+    "name_en": "Branch Sales vs Target",
+    "name_ar": "مبيعات الفروع مقابل المستهدف",
+    "repo": "https://github.com/moamen-altanahy/branch-sales-vs-target",
+    "live": "https://branch-sales-vs-target.vercel.app",
+    "staging": os.environ.get("STAGING_URL", ""),
+    "db_check": _db_check,
+    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute("select count(*)::int as n from branch_targets").fetchone()[0],
+}
+
+
 @app.get("/status", response_class=HTMLResponse)
 def status_page():
-    payload = obs.status_answer("branch-vs-target", _db_check)
-    return obs.render_status_page("Branch Sales vs Target", "مبيعات الفروع مقابل المستهدف", payload)
+    return HTMLResponse(status_page_mod.render(STATUS_CFG))
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo_page():
+    page = status_page_mod.DEMO_HTML
+    page = page.replace("{name_en}", STATUS_CFG["name_en"]).replace("{name_ar}", STATUS_CFG["name_ar"]).replace("{repo}", STATUS_CFG["repo"])
+    page = page.replace("{validation}", '"/api/targets", { method: "POST", body: JSON.stringify({ store: -1, month: "nope", target: "abc" })')
+    return HTMLResponse(page)
 
 
 @app.get("/api/months")
