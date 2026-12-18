@@ -1,24 +1,35 @@
 {
-  "generated": false,
-  "note": "Written by scripts/status-report.py from a real CI run.",
+  "generated": true,
+  "generatedAt": "2026-12-18T10:56:07.901073+00:00",
+  "commit": "1300a595707ea562bc5df3677e0f562d0b782c24",
+  "branch": "main",
+  "runId": "50280453096",
+  "runUrl": "https://github.com/moamen-altanahy/branch-sales-vs-target/actions/runs/50280453096",
   "tests": {
-    "unit": 0,
+    "unit": 18,
     "integration": 0,
-    "e2e": 0,
-    "total": 0,
-    "passed": 0,
+    "e2e": 7,
+    "total": 25,
+    "passed": 25,
     "failed": 0
   },
   "coverage": {
-    "statements": 0,
-    "branches": 0,
-    "functions": 0,
-    "lines": 0
+    "statements": 74.15730337078652,
+    "branches": 74.15730337078652,
+    "functions": 74.15730337078652,
+    "lines": 74.15730337078652
   },
   "load": {
-    "p95Ms": null,
-    "requests": 0,
-    "errors": 0
+    "p95Ms": 24.9,
+    "requests": 200,
+    "errors": 200
   },
-  "whatsNew": []
+  "whatsNew": [
+    "CI: every push runs the suite with coverage and writes the numbers on the status page",
+    "Health endpoint that checks the database and answers 503 when it is down",
+    "Status page with the real test count, coverage, last run and measured response time",
+    "Structured JSON logs: one line per request with the request id the response returns",
+    "Backup and restore drill that restores into a scratch database and compares row counts",
+    "Docs: architecture, decisions, runbook and case study"
+  ]
 }
