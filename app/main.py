@@ -13,6 +13,8 @@ from . import aggregates
 from . import targets
 from . import audit
 from . import errors
+from . import demo_page
+from . import limits
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
@@ -175,6 +177,12 @@ def report_error(body: ErrorReport, request: Request):
         return JSONResponse({"stored": False}, status_code=202)
     return JSONResponse({"stored": True}, status_code=202)
 
+@app.get("/api/limits")
+def api_limits():
+    """The limits the app enforces: from the database when it is seeded, from configuration otherwise."""
+    return limits.all()
+
+
 STATUS_CFG = {
     "name_en": "Branch Sales vs Target",
     "name_ar": "مبيعات الفروع مقابل المستهدف",
@@ -198,11 +206,8 @@ def status_page():
 
 
 @app.get("/demo", response_class=HTMLResponse)
-def demo_page():
-    page = status_page_mod.DEMO_HTML
-    page = page.replace("{name_en}", STATUS_CFG["name_en"]).replace("{name_ar}", STATUS_CFG["name_ar"]).replace("{repo}", STATUS_CFG["repo"])
-    page = page.replace("{validation}", '"/api/targets", { method: "POST", body: JSON.stringify({ store: -1, month: "nope", target: "abc" })')
-    return HTMLResponse(page)
+def demo_page_route():
+    return HTMLResponse(demo_page.render(STATUS_CFG))
 
 
 @app.get("/api/months")
