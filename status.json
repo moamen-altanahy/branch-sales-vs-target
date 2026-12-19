@@ -1,28 +1,35 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T11:11:45.974587+00:00",
-  "commit": "3e8eb202beb8a84d5c255c4a5319f7bb62d4dcd3",
+  "generatedAt": "2026-12-19T00:06:23.832783+00:00",
+  "commit": "5cb899f5d7029f824b1736152db53e4d8daa10d2",
   "branch": "main",
-  "runId": "50283040327",
-  "runUrl": "https://github.com/moamen-altanahy/branch-sales-vs-target/actions/runs/50283040327",
+  "runId": "50415373409",
+  "runUrl": "https://github.com/moamen-altanahy/branch-sales-vs-target/actions/runs/50415373409",
   "tests": {
-    "unit": 18,
+    "unit": 25,
     "integration": 0,
-    "e2e": 7,
-    "total": 25,
-    "passed": 25,
+    "e2e": 8,
+    "total": 33,
+    "passed": 33,
     "failed": 0
   },
   "coverage": {
-    "statements": 74.15730337078652,
-    "branches": 74.15730337078652,
-    "functions": 74.15730337078652,
-    "lines": 74.15730337078652
+    "statements": 73.1070496083551,
+    "branches": 73.1070496083551,
+    "functions": 73.1070496083551,
+    "lines": 73.1070496083551
   },
   "load": {
-    "p95Ms": 53.7,
+    "p95Ms": 27,
     "requests": 200,
     "errors": 200
+  },
+  "security": {
+    "proven": true
+  },
+  "restore": {
+    "proven": true,
+    "tables": 4
   },
   "whatsNew": [
     "CI: every push runs the suite with coverage and writes the numbers on the status page",
