@@ -1,40 +1,72 @@
-# Runbook
+# Runbook — Branch sales vs target
 
-## Check the service
-
-```bash
-curl -s https://branch-sales-vs-target.vercel.app/api/health | jq .
-curl -s https://branch-sales-vs-target.vercel.app/api/ops/status | jq .live
-curl -s https://branch-sales-vs-target.vercel.app/status | head -20
-```
-
-## Run it locally
+## 1. Check the service
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt pytest httpx coverage
-export DATABASE_URL=postgres://user:pass@host:5432/db
-uvicorn api.index:app --reload --port 8000
+curl -s <api>/api/health | jq .
+curl -s <api>/api/ops/status | jq '.tests, .load'
 ```
 
-## Run the tests the way CI does
+The dashboard is static: if the page loads, the cube is in it. The API serves the same cube over HTTP and
+stores target overrides.
+
+## 2. Run the pipeline and the dashboard locally
 
 ```bash
-coverage run -m pytest -q --junitxml=junit.xml && coverage json -o coverage.json
-python tests/e2e.py http://127.0.0.1:8000
-node scripts/load-test.mjs
-DRILL_TABLES=branch_targets python scripts/backup-restore-drill.py
-python scripts/status-report.py --coverage coverage.json --junit junit.xml --load load-results.json --out status.json
+pip install -r requirements-pipeline.txt
+# train.csv: Kaggle "Rossmann Store Sales" (needs a login), or the public mirror:
+curl -L -o train.csv https://huggingface.co/datasets/AiiN-aini/rossmann-store-sales/resolve/main/train.csv
+python pipeline.py                        # writes data/cube.json and docs/data/cube.json
+cd docs && python -m http.server          # http://localhost:8000
 ```
 
-## When something is wrong
+## 3. Environment
 
-| Symptom | First check | Then |
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL` | Postgres for target overrides and the audit log; unset means those routes refuse |
+| `APP_VERSION` | reported on `/api/health` |
+| `RATE_LIMIT` | request budget, raised in CI |
+
+## 4. Tests, the way CI runs them
+
+```bash
+python pipeline.py
+python -m unittest tests.test_branch -v    # the 10 pipeline tests
+python -m unittest discover -s tests       # aggregate and API tests
+python tests/e2e.py                        # end-to-end against a running app
+node scripts/load-test.mjs                 # load run; check the error count, not only the p95
+```
+
+## 5. Deploy
+
+The page is published to GitHub Pages from `docs/`; the API deploys `api/index.py`. Re-run `pipeline.py`
+before a deploy that changes the data, or the page keeps the old cube.
+
+## 6. Rollback
+
+Revert the commit and push; Pages republishes and the API redeploys. The cube is in the repo, so rolling back
+the commit rolls back the numbers on the page too.
+
+## 7. Data refresh
+
+`train.csv` is the Rossmann file (1,017,209 daily rows, 1,115 stores). `pipeline.py` rebuilds the cube; the
+tests check the cube against the raw file, so a re-run that changes a total fails the build instead of shipping.
+
+## 8. When something looks wrong
+
+1. Open the status page for the last run link and the test count.
+2. If a month looks wrong, run `python -m unittest tests.test_branch -v`; the reconciliation test compares the
+   cube to the raw file.
+3. If an override is missing, check `DATABASE_URL` on the API host.
+4. `GET /api/audit` lists the override writes with their request ids.
+5. If the load numbers look good, check the error count in the same block: the committed run recorded 200
+   errors in 200 requests, and a p95 from a failing run means nothing.
+
+| Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| `/api/health` 503 | `checks.db.error` | is `DATABASE_URL` set? is the database awake? |
-| status page shows old numbers | the last run on `main` | did the `[skip ci]` status commit land? |
-| slow responses | the load test p95 | cold start, or a query without an index |
-
-## Access and secrets
-
-`DATABASE_URL` lives in the host environment and in the CI service container only.
+| Page shows old numbers | `pipeline.py` was not re-run before the deploy | re-run it, commit the cube |
+| Attainment looks impossible | the growth rate or an override is out of range | they are inputs; check them first |
+| A month has no target | no previous-year base for it | expected by the rule |
+| Override save fails | `DATABASE_URL` unset | set it, or use the device-local override |
+| Load test p95 looks great but the page is slow | the run recorded errors | fix the run before quoting the number |
