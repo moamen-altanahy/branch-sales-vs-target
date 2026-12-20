@@ -1,6 +1,8 @@
 # Branch sales vs target: monthly review of 1,115 real stores
 
-**Live dashboard:** https://moamen-altanahy.github.io/branch-sales-vs-target/ (Arabic / English, works on a phone)
+**Live dashboard:** https://branch-sales-vs-target.vercel.app (Arabic / English, works on a phone) — served by the API over PostgreSQL.
+
+**Static copy (fallback only):** https://moamen-altanahy.github.io/branch-sales-vs-target/ reads the published cube file, so it can drift from the database.
 
 Real data: **Rossmann Store Sales**, 1,017,209 daily sales records for 1,115 drugstores in Germany, 2013-01-01 to 2015-07-31 (total EUR 5,873,180,623).
 
