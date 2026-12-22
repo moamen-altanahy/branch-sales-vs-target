@@ -75,6 +75,11 @@ def init():
     _ready = True
 
 
+def admin_configured():
+    """True when a key is set. A route can use this to stay open on a demo and shut on a deployment."""
+    return bool(os.environ.get("ADMIN_KEY", ""))
+
+
 def is_admin(request):
     """The admin key is compared in constant time; with no key configured the route stays closed."""
     key = os.environ.get("ADMIN_KEY", "")

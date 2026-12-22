@@ -55,6 +55,22 @@ is a convenience, not a record.
 **Cost.** CI needs write permission, and the current committed file records 200 errors in a 200-request load
 run, which is exactly the defect a generated file is meant to expose rather than hide.
 
+## The goal form: who may change a target, and what is recorded
+
+**Permissions.** `POST /api/targets` is the only write. It is public on a deployment with no admin key
+so a visitor can try it, and it refuses with 401 when `ADMIN_KEY` is set and the request does not
+carry `X-Admin-Key`. Setting the key makes the same form owner-only with no code change.
+
+**Rate limit.** 20 writes per hour per client, answering 429 with Retry-After, X-RateLimit-Limit and
+X-RateLimit-Remaining.
+
+**Audit.** Every accepted change writes an append-only row: the branch, the month, the new target, the
+IP and the request id. The full log is readable only with the admin key at
+`/api/audit`.
+
+**Validation.** An unknown branch, an unknown month and a target outside the allowed range are all
+refused with 400 and the reason, before anything is written.
+
 ## Limits of the free tier
 
 - No dataset table, so no restore drill.

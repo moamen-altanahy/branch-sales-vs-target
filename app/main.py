@@ -305,7 +305,15 @@ def get_targets(month: str = Query(default="")):
 def post_target(t: TargetIn, request: Request):
     allowed, retry = _WRITE_LIMITER.allow(hardening.client_ip(request))
     if not allowed:
-        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry)
+        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry,
+                            headers={"Retry-After": str(retry),
+                                     "X-RateLimit-Limit": str(_WRITE_LIMITER.limit),
+                                     "X-RateLimit-Remaining": "0"})
+    # The form is public so a visitor can try it, but a deployment that has an admin key configured
+    # refuses a change without it. Set ADMIN_KEY and the same form becomes owner-only, with no code
+    # change; the audit row below records who changed what either way.
+    if audit.admin_configured() and not audit.is_admin(request):
+        raise HTTPException(401, "changing a target needs the admin key (X-Admin-Key)")
     if not targets.enabled():
         raise HTTPException(503, "database not configured")
     if t.store_id not in store_ids():
