@@ -75,14 +75,18 @@ def test_audit_log():
     """A create writes an audit row; the route that reads it refuses an outsider."""
     import os
 
-    post = httpx.post(BASE + "/api/targets", json={"store_id": 1, "month": "2015-06", "target": 500000},
-                      timeout=20, headers={"X-Request-ID": "e2e-audit"})
+    key = os.environ.get("ADMIN_KEY", "")
+    assert key, "ADMIN_KEY is not set for this run"
+    body = {"store_id": 1, "month": "2015-06", "target": 500000}
+    # the permission is part of the claim: with a key configured, the same write without it is refused
+    refused = httpx.post(BASE + "/api/targets", json=body, timeout=20, headers={"X-Request-ID": "e2e-refused"})
+    assert refused.status_code == 401, "a write with no key answered {}".format(refused.status_code)
+    post = httpx.post(BASE + "/api/targets", json=body, timeout=20,
+                      headers={"X-Request-ID": "e2e-audit", "X-Admin-Key": key})
     assert post.status_code == 201, "create answered {}".format(post.status_code)
     entity_id = "1-2015-06"
     closed = get("/api/audit")
     assert closed.status_code == 401, "audit without the admin key answered {}".format(closed.status_code)
-    key = os.environ.get("ADMIN_KEY", "")
-    assert key, "ADMIN_KEY is not set for this run"
     opened = get("/api/audit", headers={"X-Admin-Key": key})
     assert opened.status_code == 200, "audit with the key answered {}".format(opened.status_code)
     rows = opened.json().get("entries", [])
