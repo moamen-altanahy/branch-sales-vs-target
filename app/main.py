@@ -354,3 +354,26 @@ def trend_csv(growth: float = Query(default=5.0)):
     t = trend(growth)["trend"]
     return _csv("trend.csv", ["month", "actual", "target", "attainment"],
                 [[r["month"], r["actual"], r["target"], r["attainment"]] for r in t])
+
+@app.get("/dashboard")
+def dashboard_page():
+    """The analytics dashboard: its own route and its own file, so the review page is untouched."""
+    from fastapi.responses import HTMLResponse
+
+    from . import dashboard as dash
+
+    return HTMLResponse(dash.PAGE, headers={"Cache-Control": "public, max-age=60"})
+
+
+@app.get("/api/dash/data")
+def dash_data(month: str = Query(default="2015-06"), growth: float = Query(default=5.0)):
+    from . import dashboard as dash
+
+    return dash.data(month, growth)
+
+
+@app.get("/api/dash/branch")
+def dash_branch(id: int = Query(default=1), month: str = Query(default="2015-06")):
+    from . import dashboard as dash
+
+    return dash.branch_history(id, month)
